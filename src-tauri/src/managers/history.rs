@@ -120,13 +120,6 @@ fn final_text(entry: &HistoryEntry) -> &str {
         .unwrap_or(&entry.transcription_text)
 }
 
-/// The length of a WAV file, from its header; `None` if it can't be read.
-fn wav_duration_ms(path: &std::path::Path) -> Option<i64> {
-    let reader = hound::WavReader::open(path).ok()?;
-    let rate = i64::from(reader.spec().sample_rate);
-    (rate > 0).then(|| i64::from(reader.duration()) * 1000 / rate)
-}
-
 pub struct HistoryManager {
     app_handle: AppHandle,
     recordings_dir: PathBuf,
@@ -269,7 +262,8 @@ impl HistoryManager {
         entry: &HistoryEntry,
         recordings_dir: &std::path::Path,
     ) -> Result<()> {
-        let duration_ms = wav_duration_ms(&recordings_dir.join(&entry.file_name));
+        let duration_ms =
+            crate::audio_toolkit::wav_duration_ms(recordings_dir.join(&entry.file_name)).ok();
         conn.execute(
             "INSERT INTO transcription_stats (entry_id, timestamp, is_file, words, duration_ms)
              VALUES (?1, ?2, ?3, ?4, ?5)
@@ -1142,8 +1136,9 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("take.wav");
         crate::audio_toolkit::save_wav_file(&path, &vec![0.0; 24_000]).expect("write wav");
-        assert_eq!(wav_duration_ms(&path), Some(1500));
-        assert_eq!(wav_duration_ms(&dir.join("missing.wav")), None);
+        use crate::audio_toolkit::wav_duration_ms;
+        assert_eq!(wav_duration_ms(&path).ok(), Some(1500));
+        assert!(wav_duration_ms(dir.join("missing.wav")).is_err());
         std::fs::remove_dir_all(&dir).ok();
     }
 }

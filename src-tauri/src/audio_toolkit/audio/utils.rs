@@ -13,6 +13,16 @@ pub fn read_wav_samples<P: AsRef<Path>>(file_path: P) -> Result<Vec<f32>> {
     Ok(samples)
 }
 
+/// The length of a WAV file in milliseconds, from its header alone.
+pub fn wav_duration_ms<P: AsRef<Path>>(file_path: P) -> Result<i64> {
+    let reader = WavReader::open(file_path.as_ref())?;
+    let rate = i64::from(reader.spec().sample_rate);
+    if rate == 0 {
+        anyhow::bail!("WAV has a sample rate of 0");
+    }
+    Ok(i64::from(reader.duration()) * 1000 / rate)
+}
+
 /// Verify a WAV file by reading it back and checking the sample count.
 pub fn verify_wav_file<P: AsRef<Path>>(file_path: P, expected_samples: usize) -> Result<()> {
     let reader = WavReader::open(file_path.as_ref())?;
