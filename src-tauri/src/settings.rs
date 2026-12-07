@@ -1470,6 +1470,11 @@ fn self_update_possible() -> bool {
 /// can't work against an immutable /nix/store install — or when this build
 /// cannot install its own update (see `linux_self_update_possible`).
 pub fn update_checks_forced_disabled() -> bool {
+    // Handful: the updater would install official Handy over this fork.
+    // Updates come from `make update` instead.
+    if cfg!(not(test)) {
+        return true;
+    }
     use std::sync::OnceLock;
     static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
     *IS_UPDATER_DISABLED
