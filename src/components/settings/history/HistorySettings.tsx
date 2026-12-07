@@ -40,6 +40,7 @@ import {
   useFileReadsStore,
   type FileRead,
 } from "./transcribeFiles";
+import { WordStatsBar } from "./WordStats";
 
 const IconButton: React.FC<{
   onClick: () => void;
@@ -368,6 +369,7 @@ export const HistorySettings: React.FC = () => {
             />
           </div>
         </div>
+        <WordStatsBar />
         <div className="bg-background border border-line rounded-lg overflow-visible">
           {content}
         </div>

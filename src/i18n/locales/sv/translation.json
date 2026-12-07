@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historik",
+      "stats": {
+        "words": "Ord",
+        "today": "Idag",
+        "week": "Senaste 7 dagarna",
+        "wpm": "Snitt ord/min"
+      },
       "openFolder": "Öppna mapp för inspelningar",
       "loading": "Laddar historik...",
       "empty": "Inga transkriptioner ännu. Börja spela in för att bygga upp din historik!",

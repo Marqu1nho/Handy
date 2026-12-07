@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historique",
+      "stats": {
+        "words": "Mots",
+        "today": "Aujourd'hui",
+        "week": "7 derniers jours",
+        "wpm": "Mots/min moy."
+      },
       "openFolder": "Ouvrir le dossier des enregistrements",
       "loading": "Chargement de l'historique...",
       "empty": "Pas encore de transcriptions. Commencez à enregistrer pour créer votre historique !",

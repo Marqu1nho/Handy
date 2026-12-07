@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Riwayat",
+      "stats": {
+        "words": "Kata",
+        "today": "Hari Ini",
+        "week": "7 Hari Terakhir",
+        "wpm": "Rata-rata KPM"
+      },
       "openFolder": "Buka Folder Rekaman",
       "loading": "Memuat riwayat...",
       "empty": "Belum ada transkripsi. Mulai merekam untuk mengisi riwayat Anda!",

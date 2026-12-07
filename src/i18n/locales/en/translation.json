@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "History",
+      "stats": {
+        "words": "Words",
+        "today": "Today",
+        "week": "Last 7 Days",
+        "wpm": "Avg WPM"
+      },
       "openFolder": "Open Recordings Folder",
       "loading": "Loading history...",
       "empty": "No transcriptions yet. Start recording to build your history!",

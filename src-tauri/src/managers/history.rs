@@ -39,6 +39,18 @@ static MIGRATIONS: &[M] = &[
 /// [`HistoryManager::apply_migrations`].
 const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source"];
 
+/// One row per history entry, kept after the entry itself is deleted, so
+/// retention never shrinks the totals. Created outside [`MIGRATIONS`] for the
+/// same reason as [`ADDED_COLUMNS`]. `entry_id` is safe as a key because
+/// history ids come from AUTOINCREMENT and are never reused.
+const STATS_TABLE: &str = "CREATE TABLE transcription_stats (
+    entry_id INTEGER PRIMARY KEY,
+    timestamp INTEGER NOT NULL,
+    is_file BOOLEAN NOT NULL,
+    words INTEGER NOT NULL,
+    duration_ms INTEGER
+)";
+
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
     post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
@@ -81,6 +93,38 @@ pub struct HistoryEntry {
     pub language: Option<String>,
     /// How that language was chosen; `None` before it was recorded.
     pub language_source: Option<LanguageSource>,
+}
+
+/// Dictation totals for the History page. Files are left out: their words
+/// weren't spoken by the user.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Type)]
+pub struct WordStats {
+    pub total_words: i64,
+    pub today_words: i64,
+    pub week_words: i64,
+    /// Words per minute over every dictation whose length is known.
+    pub average_wpm: Option<f64>,
+}
+
+/// Words as the user would count them: runs of non-whitespace.
+pub fn count_words(text: &str) -> i64 {
+    text.split_whitespace().count() as i64
+}
+
+/// The text that came out: the post-processed text when there is one.
+fn final_text(entry: &HistoryEntry) -> &str {
+    entry
+        .post_processed_text
+        .as_deref()
+        .filter(|text| !text.trim().is_empty())
+        .unwrap_or(&entry.transcription_text)
+}
+
+/// The length of a WAV file, from its header; `None` if it can't be read.
+fn wav_duration_ms(path: &std::path::Path) -> Option<i64> {
+    let reader = hound::WavReader::open(path).ok()?;
+    let rate = i64::from(reader.spec().sample_rate);
+    (rate > 0).then(|| i64::from(reader.duration()) * 1000 / rate)
 }
 
 pub struct HistoryManager {
@@ -143,6 +187,10 @@ impl HistoryManager {
         debug!("Database version before migration: {}", version_before);
 
         Self::apply_migrations(&mut conn)?;
+        // Stats are extra: History works without them.
+        if let Err(e) = Self::ensure_stats_table(&conn, &self.recordings_dir) {
+            error!("Failed to set up word stats: {}", e);
+        }
 
         // Get version after migration
         let version_after: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -184,6 +232,113 @@ impl HistoryManager {
         }
 
         Ok(())
+    }
+
+    /// Create the stats table on first run, filled from the history that is
+    /// still there. Anything retention already deleted can't be counted.
+    fn ensure_stats_table(conn: &Connection, recordings_dir: &std::path::Path) -> Result<()> {
+        let exists: bool = conn.query_row(
+            "SELECT COUNT(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = 'transcription_stats'",
+            [],
+            |row| row.get(0),
+        )?;
+        if exists {
+            return Ok(());
+        }
+
+        let tx = conn.unchecked_transaction()?;
+        tx.execute(STATS_TABLE, [])?;
+        let entries = tx
+            .prepare(&format!(
+                "SELECT {ENTRY_COLUMNS} FROM transcription_history"
+            ))?
+            .query_map([], Self::map_history_entry)?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        for entry in &entries {
+            Self::record_stats(&tx, entry, recordings_dir)?;
+        }
+        tx.commit()?;
+        info!("Created word stats from {} history entries", entries.len());
+        Ok(())
+    }
+
+    /// Record `entry`'s word count, replacing any earlier count for it (a
+    /// re-transcription). The recording's length is kept once known.
+    fn record_stats(
+        conn: &Connection,
+        entry: &HistoryEntry,
+        recordings_dir: &std::path::Path,
+    ) -> Result<()> {
+        let duration_ms = wav_duration_ms(&recordings_dir.join(&entry.file_name));
+        conn.execute(
+            "INSERT INTO transcription_stats (entry_id, timestamp, is_file, words, duration_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(entry_id) DO UPDATE SET
+                 words = excluded.words,
+                 duration_ms = COALESCE(transcription_stats.duration_ms, excluded.duration_ms)",
+            params![
+                entry.id,
+                entry.timestamp,
+                entry.source_name.is_some(),
+                count_words(final_text(entry)),
+                duration_ms,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Dictation totals: all time, since local midnight, and the last 7 days.
+    pub fn get_word_stats(&self) -> Result<WordStats> {
+        let conn = self.get_connection()?;
+        let now = Local::now();
+        let midnight = now
+            .date_naive()
+            .and_hms_opt(0, 0, 0)
+            .and_then(|t| t.and_local_timezone(Local).earliest())
+            .map_or(now.timestamp(), |t| t.timestamp());
+        let week_ago = now.timestamp() - 7 * 24 * 60 * 60;
+        Self::word_stats_with_conn(&conn, midnight, week_ago)
+    }
+
+    fn word_stats_with_conn(
+        conn: &Connection,
+        today_from: i64,
+        week_from: i64,
+    ) -> Result<WordStats> {
+        let (total_words, today_words, week_words, timed_words, timed_ms): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = conn.query_row(
+            "SELECT
+                 COALESCE(SUM(words), 0),
+                 COALESCE(SUM(CASE WHEN timestamp >= ?1 THEN words END), 0),
+                 COALESCE(SUM(CASE WHEN timestamp >= ?2 THEN words END), 0),
+                 COALESCE(SUM(CASE WHEN duration_ms > 0 THEN words END), 0),
+                 COALESCE(SUM(CASE WHEN duration_ms > 0 THEN duration_ms END), 0)
+             FROM transcription_stats
+             WHERE is_file = 0",
+            params![today_from, week_from],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            },
+        )?;
+        let average_wpm = (timed_ms > 0 && timed_words > 0)
+            .then(|| timed_words as f64 * 60_000.0 / timed_ms as f64);
+        Ok(WordStats {
+            total_words,
+            today_words,
+            week_words,
+            average_wpm,
+        })
     }
 
     fn has_column(conn: &Connection, name: &str) -> Result<bool> {
@@ -368,6 +523,11 @@ impl HistoryManager {
 
         debug!("Saved history entry with id {}", entry.id);
 
+        // A stats failure never loses the transcription itself.
+        if let Err(e) = Self::record_stats(&conn, &entry, &self.recordings_dir) {
+            error!("Failed to record word stats: {}", e);
+        }
+
         // Emit typed event for real-time frontend updates
         if let Err(e) = (HistoryUpdatePayload::Added {
             entry: entry.clone(),
@@ -420,6 +580,10 @@ impl HistoryManager {
         )?;
 
         debug!("Updated transcription for history entry {}", id);
+
+        if let Err(e) = Self::record_stats(&conn, &entry, &self.recordings_dir) {
+            error!("Failed to record word stats: {}", e);
+        }
 
         if let Err(e) = (HistoryUpdatePayload::Updated {
             entry: entry.clone(),
@@ -894,5 +1058,92 @@ mod tests {
             .expect("completed entry exists");
 
         assert_eq!(entry.transcription_text, "dictated");
+    }
+
+    fn stats(conn: &Connection) -> WordStats {
+        HistoryManager::word_stats_with_conn(conn, 0, 0).expect("read word stats")
+    }
+
+    #[test]
+    fn stats_are_filled_from_existing_history() {
+        let conn = setup_conn();
+        insert_entry(&conn, 100, "one two three", None);
+        insert_entry(&conn, 200, "raw words here", Some("polished"));
+        insert_entry(&conn, 300, "", None);
+        let dir = std::env::temp_dir();
+        HistoryManager::ensure_stats_table(&conn, &dir).expect("create stats");
+
+        assert_eq!(stats(&conn).total_words, 4);
+
+        // Running it again counts nothing twice.
+        HistoryManager::ensure_stats_table(&conn, &dir).expect("open stats again");
+        assert_eq!(stats(&conn).total_words, 4);
+    }
+
+    #[test]
+    fn stats_outlive_deleted_history() {
+        let conn = setup_conn();
+        insert_entry(&conn, 100, "kept after retention", None);
+        HistoryManager::ensure_stats_table(&conn, &std::env::temp_dir()).expect("create stats");
+        conn.execute("DELETE FROM transcription_history", [])
+            .expect("delete history");
+
+        assert_eq!(stats(&conn).total_words, 3);
+    }
+
+    #[test]
+    fn a_retry_replaces_the_count_instead_of_adding() {
+        let conn = setup_conn();
+        let dir = std::env::temp_dir();
+        HistoryManager::ensure_stats_table(&conn, &dir).expect("create stats");
+        insert_entry(&conn, 100, "", None);
+        let mut entry = HistoryManager::get_latest_entry_with_conn(&conn)
+            .unwrap()
+            .unwrap();
+        HistoryManager::record_stats(&conn, &entry, &dir).expect("record failed take");
+        entry.transcription_text = "now it worked".into();
+        HistoryManager::record_stats(&conn, &entry, &dir).expect("record retry");
+        HistoryManager::record_stats(&conn, &entry, &dir).expect("record retry again");
+
+        assert_eq!(stats(&conn).total_words, 3);
+    }
+
+    #[test]
+    fn wpm_and_windows_count_dictations_only() {
+        let conn = setup_conn();
+        HistoryManager::ensure_stats_table(&conn, &std::env::temp_dir()).expect("create stats");
+        conn.execute_batch(
+            "INSERT INTO transcription_stats VALUES (1, 100, 0, 150, 60000);
+             INSERT INTO transcription_stats VALUES (2, 200, 0, 50, 30000);
+             INSERT INTO transcription_stats VALUES (3, 300, 0, 40, NULL);
+             INSERT INTO transcription_stats VALUES (4, 400, 1, 9000, 600000);",
+        )
+        .expect("insert stats");
+
+        let stats = HistoryManager::word_stats_with_conn(&conn, 250, 150).expect("read stats");
+        assert_eq!(stats.total_words, 240);
+        assert_eq!(stats.today_words, 40);
+        assert_eq!(stats.week_words, 90);
+        // 200 words over 1.5 minutes; the untimed take is left out.
+        let wpm = stats.average_wpm.expect("wpm");
+        assert!((wpm - 200.0 / 1.5).abs() < 1e-9, "wpm was {wpm}");
+    }
+
+    #[test]
+    fn no_timed_dictation_means_no_wpm() {
+        let conn = setup_conn();
+        HistoryManager::ensure_stats_table(&conn, &std::env::temp_dir()).expect("create stats");
+        assert_eq!(stats(&conn), WordStats::default());
+    }
+
+    #[test]
+    fn reads_the_length_of_a_wav() {
+        let dir = std::env::temp_dir().join(format!("handy-stats-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("take.wav");
+        crate::audio_toolkit::save_wav_file(&path, &vec![0.0; 24_000]).expect("write wav");
+        assert_eq!(wav_duration_ms(&path), Some(1500));
+        assert_eq!(wav_duration_ms(&dir.join("missing.wav")), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

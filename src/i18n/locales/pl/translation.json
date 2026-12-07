@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historia",
+      "stats": {
+        "words": "Słowa",
+        "today": "Dzisiaj",
+        "week": "Ostatnie 7 dni",
+        "wpm": "Śr. słów/min"
+      },
       "openFolder": "Otwórz folder nagrań",
       "loading": "Wczytywanie historii...",
       "empty": "Brak transkrypcji. Rozpocznij nagrywanie, aby zbudować historię!",

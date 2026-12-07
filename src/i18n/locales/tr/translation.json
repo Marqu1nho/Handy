@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Geçmiş",
+      "stats": {
+        "words": "Kelime",
+        "today": "Bugün",
+        "week": "Son 7 Gün",
+        "wpm": "Ort. Kelime/Dk"
+      },
       "openFolder": "Kayıtlar Klasörünü Aç",
       "loading": "Geçmiş yükleniyor...",
       "empty": "Henüz transkripsiyon yok. Geçmişinizi oluşturmak için kayda başlayın!",

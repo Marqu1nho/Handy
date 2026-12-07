@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historial",
+      "stats": {
+        "words": "Paraules",
+        "today": "Avui",
+        "week": "Últims 7 dies",
+        "wpm": "Mitjana PPM"
+      },
       "openFolder": "Obriu la carpeta d'enregistraments",
       "loading": "S'està carregant l'historial...",
       "empty": "Encara no hi ha transcripcions. Comenceu a enregistrar per crear l'historial!",

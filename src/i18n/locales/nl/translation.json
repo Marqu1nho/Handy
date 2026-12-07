@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Geschiedenis",
+      "stats": {
+        "words": "Woorden",
+        "today": "Vandaag",
+        "week": "Afgelopen 7 dagen",
+        "wpm": "Gem. WPM"
+      },
       "openFolder": "Opnamemap openen",
       "loading": "Geschiedenis laden...",
       "empty": "Nog geen transcripties. Start met opnemen om je geschiedenis op te bouwen!",

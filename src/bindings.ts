@@ -961,6 +961,17 @@ async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<R
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Dictation word totals and average speed, for the History page.
+ */
+async getWordStats() : Promise<Result<WordStats, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_word_stats") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
@@ -1518,6 +1529,15 @@ export type TranscriptionCompleteEvent = { outcome: TranscriptionOutcome; audio_
 /**
  * A background transcription of one History entry.
  */
+/**
+ * Dictation totals for the History page. Files are left out: their words
+ * weren't spoken by the user.
+ */
+export type WordStats = { total_words: number; today_words: number; week_words: number; 
+/**
+ * Words per minute over every dictation whose length is known.
+ */
+average_wpm: number | null }
 export type TranscriptionJob = { entry_id: number; status: TranscriptionJobStatus }
 export type TranscriptionJobStatus = 
 /**

@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historie",
+      "stats": {
+        "words": "Slova",
+        "today": "Dnes",
+        "week": "Posledních 7 dní",
+        "wpm": "Prům. slov/min"
+      },
       "openFolder": "Otevřít složku nahrávek",
       "loading": "Načítám historii...",
       "empty": "Zatím žádné přepisy. Začněte nahrávat a vytvořte si historii!",

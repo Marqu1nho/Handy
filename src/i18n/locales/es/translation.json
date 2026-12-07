@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historial",
+      "stats": {
+        "words": "Palabras",
+        "today": "Hoy",
+        "week": "Últimos 7 días",
+        "wpm": "PPM promedio"
+      },
       "openFolder": "Abrir carpeta de grabaciones",
       "loading": "Cargando historial...",
       "empty": "Aún no hay transcripciones. ¡Comienza a grabar para crear tu historial!",

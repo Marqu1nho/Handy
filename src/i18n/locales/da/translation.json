@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Historik",
+      "stats": {
+        "words": "Ord",
+        "today": "I dag",
+        "week": "Seneste 7 dage",
+        "wpm": "Gns. ord/min"
+      },
       "openFolder": "Åbn optagelsesmappe",
       "loading": "Indlæser historik...",
       "empty": "Ingen transskriptioner endnu. Start optagelse for at opbygge din historik!",

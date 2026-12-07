@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Cronologia",
+      "stats": {
+        "words": "Parole",
+        "today": "Oggi",
+        "week": "Ultimi 7 giorni",
+        "wpm": "Media PAM"
+      },
       "openFolder": "Apri la cartella delle registrazioni",
       "loading": "Caricamento cronologia...",
       "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",

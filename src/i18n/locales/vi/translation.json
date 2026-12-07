@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Lịch sử",
+      "stats": {
+        "words": "Từ",
+        "today": "Hôm nay",
+        "week": "7 ngày qua",
+        "wpm": "TB từ/phút"
+      },
       "openFolder": "Mở thư mục ghi âm",
       "loading": "Đang tải lịch sử...",
       "empty": "Chưa có bản ghi nào. Bắt đầu ghi âm để xây dựng lịch sử của bạn!",

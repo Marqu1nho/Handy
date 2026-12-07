@@ -694,6 +694,12 @@
     },
     "history": {
       "title": "Előzmények",
+      "stats": {
+        "words": "Szavak",
+        "today": "Ma",
+        "week": "Elmúlt 7 nap",
+        "wpm": "Átl. szó/perc"
+      },
       "openFolder": "Felvételek mappájának megnyitása",
       "loading": "Előzmények betöltése...",
       "empty": "Még nincs átirat. Kezdj el felvételt készíteni, és itt gyűlnek az előzményeid!",
