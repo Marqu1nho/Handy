@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { commands, events, type DailyWords, type WordStats } from "@/bindings";
 
@@ -29,6 +35,12 @@ const cellColor = (words: number, max: number) => {
 
 const Heatmap: React.FC<{ days: DailyWords[] }> = ({ days }) => {
   const { t, i18n } = useTranslation();
+  // Start scrolled to the newest weeks when the year doesn't fit.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
   const words = new Map(days.map((d) => [d.date, d.words]));
   const max = Math.max(0, ...days.map((d) => d.words));
   const number = new Intl.NumberFormat(i18n.language);
@@ -57,7 +69,7 @@ const Heatmap: React.FC<{ days: DailyWords[] }> = ({ days }) => {
   }
 
   return (
-    <div className="px-4 py-3 overflow-x-auto">
+    <div ref={scrollRef} className="px-4 py-3 overflow-x-auto">
       <div className="text-xs text-ink-3 mb-2">
         {t("settings.history.stats.heatmap")}
       </div>
