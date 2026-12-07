@@ -698,7 +698,12 @@
         "words": "Parole",
         "today": "Oggi",
         "week": "Ultimi 7 giorni",
-        "wpm": "Media PAM"
+        "wpm": "Media PAM",
+        "timeSaved": "Tempo risparmiato",
+        "streak": "Giorni di fila",
+        "bestStreak": "Serie migliore: {{days}} giorni",
+        "dayWords": "{{words}} parole · {{date}}",
+        "heatmap": "Ultimi 12 mesi"
       },
       "openFolder": "Apri la cartella delle registrazioni",
       "loading": "Caricamento cronologia...",

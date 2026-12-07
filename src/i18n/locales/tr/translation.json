@@ -698,7 +698,12 @@
         "words": "Kelime",
         "today": "Bugün",
         "week": "Son 7 Gün",
-        "wpm": "Ort. Kelime/Dk"
+        "wpm": "Ort. Kelime/Dk",
+        "timeSaved": "Kazanılan Süre",
+        "streak": "Art Arda Gün",
+        "bestStreak": "En uzun seri: {{days}} gün",
+        "dayWords": "{{words}} kelime · {{date}}",
+        "heatmap": "Son 12 Ay"
       },
       "openFolder": "Kayıtlar Klasörünü Aç",
       "loading": "Geçmiş yükleniyor...",

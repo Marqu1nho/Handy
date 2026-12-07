@@ -698,7 +698,12 @@
         "words": "Paraules",
         "today": "Avui",
         "week": "Últims 7 dies",
-        "wpm": "Mitjana PPM"
+        "wpm": "Mitjana PPM",
+        "timeSaved": "Temps estalviat",
+        "streak": "Dies seguits",
+        "bestStreak": "Millor ratxa: {{days}} dies",
+        "dayWords": "{{words}} paraules · {{date}}",
+        "heatmap": "Últims 12 mesos"
       },
       "openFolder": "Obriu la carpeta d'enregistraments",
       "loading": "S'està carregant l'historial...",

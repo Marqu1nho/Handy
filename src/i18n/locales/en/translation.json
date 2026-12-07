@@ -698,7 +698,12 @@
         "words": "Words",
         "today": "Today",
         "week": "Last 7 Days",
-        "wpm": "Avg WPM"
+        "wpm": "Avg WPM",
+        "timeSaved": "Time Saved",
+        "streak": "Day Streak",
+        "bestStreak": "Best streak: {{days}} days",
+        "dayWords": "{{words}} words · {{date}}",
+        "heatmap": "Last 12 Months"
       },
       "openFolder": "Open Recordings Folder",
       "loading": "Loading history...",

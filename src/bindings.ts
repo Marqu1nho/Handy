@@ -972,6 +972,17 @@ async getWordStats() : Promise<Result<WordStats, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Words dictated per local day over the last `days` days, for the heatmap.
+ */
+async getDailyWords(days: number) : Promise<Result<DailyWords[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_daily_words", { days }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
@@ -1537,7 +1548,19 @@ export type WordStats = { total_words: number; today_words: number; week_words: 
 /**
  * Words per minute over every dictation whose length is known.
  */
-average_wpm: number | null }
+average_wpm: number | null; 
+/**
+ * Typing every word at [`TYPING_WPM`], minus the time spent speaking.
+ */
+time_saved_minutes: number; 
+/**
+ * Consecutive local days with a dictation, ending today or yesterday.
+ */
+current_streak_days: number; longest_streak_days: number }
+/**
+ * Words dictated on one local day, as `YYYY-MM-DD`.
+ */
+export type DailyWords = { date: string; words: number }
 export type TranscriptionJob = { entry_id: number; status: TranscriptionJobStatus }
 export type TranscriptionJobStatus = 
 /**

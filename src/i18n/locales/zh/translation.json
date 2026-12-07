@@ -698,7 +698,12 @@
         "words": "字数",
         "today": "今天",
         "week": "最近 7 天",
-        "wpm": "平均每分钟字数"
+        "wpm": "平均每分钟字数",
+        "timeSaved": "节省时间",
+        "streak": "连续天数",
+        "bestStreak": "最长连续：{{days}} 天",
+        "dayWords": "{{words}} 字 · {{date}}",
+        "heatmap": "最近 12 个月"
       },
       "openFolder": "打开录音文件夹",
       "loading": "加载历史记录中...",

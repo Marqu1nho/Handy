@@ -698,7 +698,12 @@
         "words": "Mots",
         "today": "Aujourd'hui",
         "week": "7 derniers jours",
-        "wpm": "Mots/min moy."
+        "wpm": "Mots/min moy.",
+        "timeSaved": "Temps gagné",
+        "streak": "Jours d'affilée",
+        "bestStreak": "Meilleure série : {{days}} jours",
+        "dayWords": "{{words}} mots · {{date}}",
+        "heatmap": "12 derniers mois"
       },
       "openFolder": "Ouvrir le dossier des enregistrements",
       "loading": "Chargement de l'historique...",

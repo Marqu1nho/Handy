@@ -698,7 +698,12 @@
         "words": "Kata",
         "today": "Hari Ini",
         "week": "7 Hari Terakhir",
-        "wpm": "Rata-rata KPM"
+        "wpm": "Rata-rata KPM",
+        "timeSaved": "Waktu Dihemat",
+        "streak": "Hari Beruntun",
+        "bestStreak": "Rekor beruntun: {{days}} hari",
+        "dayWords": "{{words}} kata · {{date}}",
+        "heatmap": "12 Bulan Terakhir"
       },
       "openFolder": "Buka Folder Rekaman",
       "loading": "Memuat riwayat...",

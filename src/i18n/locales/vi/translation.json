@@ -698,7 +698,12 @@
         "words": "Từ",
         "today": "Hôm nay",
         "week": "7 ngày qua",
-        "wpm": "TB từ/phút"
+        "wpm": "TB từ/phút",
+        "timeSaved": "Thời gian tiết kiệm",
+        "streak": "Ngày liên tiếp",
+        "bestStreak": "Chuỗi dài nhất: {{days}} ngày",
+        "dayWords": "{{words}} từ · {{date}}",
+        "heatmap": "12 tháng qua"
       },
       "openFolder": "Mở thư mục ghi âm",
       "loading": "Đang tải lịch sử...",

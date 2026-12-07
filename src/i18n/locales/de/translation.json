@@ -698,7 +698,12 @@
         "words": "Wörter",
         "today": "Heute",
         "week": "Letzte 7 Tage",
-        "wpm": "Ø Wörter/Min."
+        "wpm": "Ø Wörter/Min.",
+        "timeSaved": "Gesparte Zeit",
+        "streak": "Tage in Folge",
+        "bestStreak": "Längste Serie: {{days}} Tage",
+        "dayWords": "{{words}} Wörter · {{date}}",
+        "heatmap": "Letzte 12 Monate"
       },
       "openFolder": "Aufnahmeordner öffnen",
       "loading": "Verlauf wird geladen...",

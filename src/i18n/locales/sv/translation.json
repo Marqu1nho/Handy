@@ -698,7 +698,12 @@
         "words": "Ord",
         "today": "Idag",
         "week": "Senaste 7 dagarna",
-        "wpm": "Snitt ord/min"
+        "wpm": "Snitt ord/min",
+        "timeSaved": "Sparad tid",
+        "streak": "Dagar i rad",
+        "bestStreak": "Längsta svit: {{days}} dagar",
+        "dayWords": "{{words}} ord · {{date}}",
+        "heatmap": "Senaste 12 månaderna"
       },
       "openFolder": "Öppna mapp för inspelningar",
       "loading": "Laddar historik...",

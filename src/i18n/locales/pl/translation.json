@@ -698,7 +698,12 @@
         "words": "Słowa",
         "today": "Dzisiaj",
         "week": "Ostatnie 7 dni",
-        "wpm": "Śr. słów/min"
+        "wpm": "Śr. słów/min",
+        "timeSaved": "Zaoszczędzony czas",
+        "streak": "Dni z rzędu",
+        "bestStreak": "Najdłuższa seria: {{days}} dni",
+        "dayWords": "{{words}} słów · {{date}}",
+        "heatmap": "Ostatnie 12 miesięcy"
       },
       "openFolder": "Otwórz folder nagrań",
       "loading": "Wczytywanie historii...",

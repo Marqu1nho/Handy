@@ -104,6 +104,44 @@ pub struct WordStats {
     pub week_words: i64,
     /// Words per minute over every dictation whose length is known.
     pub average_wpm: Option<f64>,
+    /// Typing every word at [`TYPING_WPM`], minus the time spent speaking.
+    pub time_saved_minutes: f64,
+    /// Consecutive local days with a dictation, ending today or yesterday.
+    pub current_streak_days: i64,
+    pub longest_streak_days: i64,
+}
+
+/// Words dictated on one local day, as `YYYY-MM-DD`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+pub struct DailyWords {
+    pub date: String,
+    pub words: i64,
+}
+
+/// The typing speed "time saved" is measured against.
+const TYPING_WPM: f64 = 40.0;
+/// The speaking speed assumed for a dictation whose length is unknown.
+const SPEAKING_WPM: f64 = 150.0;
+
+/// The current and longest runs of consecutive days in `days` (sorted,
+/// distinct). The current run counts only if it reaches today or yesterday.
+fn compute_streaks(days: &[chrono::NaiveDate], today: chrono::NaiveDate) -> (i64, i64) {
+    let mut longest = 0;
+    let mut run = 0;
+    let mut previous: Option<chrono::NaiveDate> = None;
+    for &day in days {
+        run = match previous {
+            Some(p) if p.succ_opt() == Some(day) => run + 1,
+            _ => 1,
+        };
+        longest = longest.max(run);
+        previous = Some(day);
+    }
+    let current = match previous {
+        Some(last) if last == today || last.succ_opt() == Some(today) => run,
+        _ => 0,
+    };
+    (current, longest)
 }
 
 /// Words as the user would count them: runs of non-whitespace.
@@ -291,7 +329,52 @@ impl HistoryManager {
             .and_then(|t| t.and_local_timezone(Local).earliest())
             .map_or(now.timestamp(), |t| t.timestamp());
         let week_ago = now.timestamp() - 7 * 24 * 60 * 60;
-        Self::word_stats_with_conn(&conn, midnight, week_ago)
+        let mut stats = Self::word_stats_with_conn(&conn, midnight, week_ago)?;
+        let days: Vec<chrono::NaiveDate> = Self::daily_words_with_conn(&conn, 0)?
+            .into_iter()
+            .map(|(day, _)| day)
+            .collect();
+        (stats.current_streak_days, stats.longest_streak_days) =
+            compute_streaks(&days, now.date_naive());
+        Ok(stats)
+    }
+
+    /// Words per local day over the last `days` days, oldest first; days
+    /// without a dictation are left out.
+    pub fn get_daily_words(&self, days: u32) -> Result<Vec<DailyWords>> {
+        let conn = self.get_connection()?;
+        let from = Local::now().timestamp() - i64::from(days) * 24 * 60 * 60;
+        Ok(Self::daily_words_with_conn(&conn, from)?
+            .into_iter()
+            .map(|(day, words)| DailyWords {
+                date: day.format("%Y-%m-%d").to_string(),
+                words,
+            })
+            .collect())
+    }
+
+    /// Dictated words grouped by local day, from `from` on, oldest first.
+    fn daily_words_with_conn(
+        conn: &Connection,
+        from: i64,
+    ) -> Result<Vec<(chrono::NaiveDate, i64)>> {
+        let mut by_day = std::collections::BTreeMap::new();
+        let mut stmt = conn.prepare(
+            "SELECT timestamp, words FROM transcription_stats
+             WHERE is_file = 0 AND words > 0 AND timestamp >= ?1",
+        )?;
+        let rows = stmt.query_map([from], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        for row in rows {
+            let (timestamp, words) = row?;
+            if let Some(time) = DateTime::from_timestamp(timestamp, 0) {
+                *by_day
+                    .entry(time.with_timezone(&Local).date_naive())
+                    .or_insert(0) += words;
+            }
+        }
+        Ok(by_day.into_iter().collect())
     }
 
     fn word_stats_with_conn(
@@ -327,11 +410,17 @@ impl HistoryManager {
         )?;
         let average_wpm = (timed_ms > 0 && timed_words > 0)
             .then(|| timed_words as f64 * 60_000.0 / timed_ms as f64);
+        let speaking_minutes =
+            timed_ms as f64 / 60_000.0 + (total_words - timed_words) as f64 / SPEAKING_WPM;
+        let time_saved_minutes = (total_words as f64 / TYPING_WPM - speaking_minutes).max(0.0);
         Ok(WordStats {
             total_words,
             today_words,
             week_words,
             average_wpm,
+            time_saved_minutes,
+            current_streak_days: 0,
+            longest_streak_days: 0,
         })
     }
 
@@ -891,6 +980,7 @@ impl HistoryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
     use rusqlite::{params, Connection};
 
     fn setup_conn() -> Connection {
@@ -1140,5 +1230,52 @@ mod tests {
         assert_eq!(wav_duration_ms(&path).ok(), Some(1500));
         assert!(wav_duration_ms(dir.join("missing.wav")).is_err());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn day(d: u32) -> chrono::NaiveDate {
+        chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap()
+    }
+
+    #[test]
+    fn streaks_count_consecutive_days() {
+        let days = [day(1), day(2), day(3), day(5), day(6)];
+        assert_eq!(compute_streaks(&days, day(6)), (2, 3));
+        assert_eq!(compute_streaks(&days, day(7)), (2, 3));
+        // A missed day ends the current streak but not the longest.
+        assert_eq!(compute_streaks(&days, day(8)), (0, 3));
+        assert_eq!(compute_streaks(&[], day(8)), (0, 0));
+    }
+
+    #[test]
+    fn time_saved_is_typing_time_minus_speaking_time() {
+        let conn = setup_conn();
+        HistoryManager::ensure_stats_table(&conn, &std::env::temp_dir()).expect("create stats");
+        conn.execute_batch(
+            "INSERT INTO transcription_stats VALUES (1, 100, 0, 400, 120000);
+             INSERT INTO transcription_stats VALUES (2, 200, 0, 300, NULL);",
+        )
+        .expect("insert stats");
+        // 700 words typed take 17.5 min; spoken took 2 + 300/150 = 4 min.
+        let saved = stats(&conn).time_saved_minutes;
+        assert!((saved - 13.5).abs() < 1e-9, "saved was {saved}");
+    }
+
+    #[test]
+    fn daily_words_group_by_day_and_skip_files() {
+        let conn = setup_conn();
+        HistoryManager::ensure_stats_table(&conn, &std::env::temp_dir()).expect("create stats");
+        let noon = chrono::Local
+            .with_ymd_and_hms(2026, 12, 1, 12, 0, 0)
+            .unwrap()
+            .timestamp();
+        conn.execute(
+            "INSERT INTO transcription_stats VALUES
+                 (1, ?1, 0, 10, NULL), (2, ?1 + 60, 0, 5, NULL),
+                 (3, ?1 + 86400, 0, 7, NULL), (4, ?1, 1, 999, NULL)",
+            [noon],
+        )
+        .expect("insert stats");
+        let days = HistoryManager::daily_words_with_conn(&conn, 0).expect("read days");
+        assert_eq!(days, vec![(day(1), 15), (day(2), 7)]);
     }
 }

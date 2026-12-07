@@ -1,5 +1,5 @@
 use crate::managers::{
-    history::{HistoryEntry, HistoryManager, PaginatedHistory, WordStats},
+    history::{DailyWords, HistoryEntry, HistoryManager, PaginatedHistory, WordStats},
     transcription_jobs::TranscriptionJobManager,
 };
 use std::path::PathBuf;
@@ -27,6 +27,18 @@ pub fn get_word_stats(
     history_manager: State<'_, Arc<HistoryManager>>,
 ) -> Result<WordStats, String> {
     history_manager.get_word_stats().map_err(|e| e.to_string())
+}
+
+/// Words dictated per local day over the last `days` days, for the heatmap.
+#[tauri::command]
+#[specta::specta]
+pub fn get_daily_words(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    days: u32,
+) -> Result<Vec<DailyWords>, String> {
+    history_manager
+        .get_daily_words(days)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

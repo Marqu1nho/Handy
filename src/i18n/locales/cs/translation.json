@@ -698,7 +698,12 @@
         "words": "Slova",
         "today": "Dnes",
         "week": "Posledních 7 dní",
-        "wpm": "Prům. slov/min"
+        "wpm": "Prům. slov/min",
+        "timeSaved": "Ušetřený čas",
+        "streak": "Dny v řadě",
+        "bestStreak": "Nejdelší série: {{days}} dní",
+        "dayWords": "{{words}} slov · {{date}}",
+        "heatmap": "Posledních 12 měsíců"
       },
       "openFolder": "Otevřít složku nahrávek",
       "loading": "Načítám historii...",

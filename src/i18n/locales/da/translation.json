@@ -698,7 +698,12 @@
         "words": "Ord",
         "today": "I dag",
         "week": "Seneste 7 dage",
-        "wpm": "Gns. ord/min"
+        "wpm": "Gns. ord/min",
+        "timeSaved": "Sparet tid",
+        "streak": "Dage i træk",
+        "bestStreak": "Bedste stribe: {{days}} dage",
+        "dayWords": "{{words}} ord · {{date}}",
+        "heatmap": "Seneste 12 måneder"
       },
       "openFolder": "Åbn optagelsesmappe",
       "loading": "Indlæser historik...",

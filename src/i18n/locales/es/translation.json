@@ -698,7 +698,12 @@
         "words": "Palabras",
         "today": "Hoy",
         "week": "Últimos 7 días",
-        "wpm": "PPM promedio"
+        "wpm": "PPM promedio",
+        "timeSaved": "Tiempo ahorrado",
+        "streak": "Días seguidos",
+        "bestStreak": "Mejor racha: {{days}} días",
+        "dayWords": "{{words}} palabras · {{date}}",
+        "heatmap": "Últimos 12 meses"
       },
       "openFolder": "Abrir carpeta de grabaciones",
       "loading": "Cargando historial...",

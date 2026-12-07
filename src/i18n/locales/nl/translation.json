@@ -698,7 +698,12 @@
         "words": "Woorden",
         "today": "Vandaag",
         "week": "Afgelopen 7 dagen",
-        "wpm": "Gem. WPM"
+        "wpm": "Gem. WPM",
+        "timeSaved": "Tijd bespaard",
+        "streak": "Dagen op rij",
+        "bestStreak": "Langste reeks: {{days}} dagen",
+        "dayWords": "{{words}} woorden · {{date}}",
+        "heatmap": "Afgelopen 12 maanden"
       },
       "openFolder": "Opnamemap openen",
       "loading": "Geschiedenis laden...",

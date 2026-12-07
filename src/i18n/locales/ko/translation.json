@@ -698,7 +698,12 @@
         "words": "단어",
         "today": "오늘",
         "week": "최근 7일",
-        "wpm": "평균 WPM"
+        "wpm": "평균 WPM",
+        "timeSaved": "절약한 시간",
+        "streak": "연속 일수",
+        "bestStreak": "최장 기록: {{days}}일",
+        "dayWords": "{{words}}단어 · {{date}}",
+        "heatmap": "최근 12개월"
       },
       "openFolder": "녹음 폴더 열기",
       "loading": "히스토리 로딩 중...",

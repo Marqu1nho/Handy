@@ -698,7 +698,12 @@
         "words": "Szavak",
         "today": "Ma",
         "week": "Elmúlt 7 nap",
-        "wpm": "Átl. szó/perc"
+        "wpm": "Átl. szó/perc",
+        "timeSaved": "Megtakarított idő",
+        "streak": "Egymást követő napok",
+        "bestStreak": "Leghosszabb sorozat: {{days}} nap",
+        "dayWords": "{{words}} szó · {{date}}",
+        "heatmap": "Elmúlt 12 hónap"
       },
       "openFolder": "Felvételek mappájának megnyitása",
       "loading": "Előzmények betöltése...",
